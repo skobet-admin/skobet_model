@@ -1,0 +1,59 @@
+{
+  "events": [
+    {
+      "id": "evt_sample",
+      "commence_time": "2026-12-07T18:00:00Z",
+      "home_team": "Sample City Opponents",
+      "away_team": "Sample City Samplers"
+    }
+  ],
+  "odds": {
+    "evt_sample": {
+      "id": "evt_sample",
+      "bookmakers": [
+        {
+          "key": "draftkings",
+          "title": "DraftKings",
+          "last_update": "2026-12-04T18:00:00Z",
+          "markets": [
+            {
+              "key": "player_pass_yds",
+              "outcomes": [
+                {"name": "Over", "description": "Alex Sample", "price": -115, "point": 249.5},
+                {"name": "Under", "description": "Alex Sample", "price": -105, "point": 249.5}
+              ]
+            },
+            {
+              "key": "player_pass_tds",
+              "outcomes": [
+                {"name": "Over", "description": "Alex Sample", "price": -120, "point": 1.5},
+                {"name": "Under", "description": "Alex Sample", "price": 100, "point": 1.5}
+              ]
+            },
+            {
+              "key": "player_reception_yds",
+              "outcomes": [
+                {"name": "Over", "description": "Riley Receiver", "price": -110, "point": 64.5},
+                {"name": "Under", "description": "Riley Receiver", "price": -110, "point": 64.5}
+              ]
+            }
+          ]
+        },
+        {
+          "key": "fanduel",
+          "title": "FanDuel",
+          "last_update": "2026-12-04T18:00:00Z",
+          "markets": [
+            {
+              "key": "player_pass_yds",
+              "outcomes": [
+                {"name": "Over", "description": "Alex Sample", "price": -110, "point": 249.5},
+                {"name": "Under", "description": "Alex Sample", "price": -110, "point": 249.5}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "week_id": "2026-W14",
+  "season": 2026,
+  "quarterbacks": [
+    {
+      "player_id": "qb_example",
+      "player_name": "Alex Sample",
+      "team": "SAM",
+      "opponent": "OPP",
+      "markets": ["pass_yards"]
+    }
+  ]
+}

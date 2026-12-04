@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "passing-props/research/v1.0",
+  "title": "Passing Research artifact",
+  "description": "research.json from the Passing Research agent. schema_version 1.0. week_id, season, and generated_at are required on every artifact.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "week_id",
+    "season",
+    "generated_at",
+    "scope",
+    "sources_allowlist",
+    "rank_tables",
+    "quarterbacks",
+    "coverage_notes"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "week_id": {"type": "string", "pattern": "^[0-9]{4}-W[0-9]{2}$"},
+    "season": {"type": "integer"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "scope": {"const": "nfl_qb_passing_props"},
+    "sources_allowlist": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    },
+    "rank_tables": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qb_or_pass_offense", "pass_defense"],
+      "properties": {
+        "qb_or_pass_offense": {"type": "string", "minLength": 1},
+        "pass_defense": {"type": "string", "minLength": 1}
+      }
+    },
+    "quarterbacks": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/quarterback"}
+    },
+    "coverage_notes": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    }
+  },
+  "$defs": {
+    "lean": {"enum": ["over", "under", "avoid", "unclear"]},
+    "market": {"enum": ["pass_yards", "pass_tds", "completions"]},
+    "unit_interval": {"type": "number", "minimum": 0, "maximum": 1},
+    "quarterback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["player_id", "player_name", "team", "opponent", "markets"],
+      "properties": {
+        "player_id": {"type": "string", "minLength": 1},
+        "player_name": {"type": "string", "minLength": 1},
+        "team": {"type": "string", "minLength": 1},
+        "opponent": {"type": "string", "minLength": 1},
+        "markets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/market_block"}
+        }
+      }
+    },
+    "market_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["market", "expert", "matchup"],
+      "properties": {
+        "market": {"$ref": "#/$defs/market"},
+        "expert": {"$ref": "#/$defs/expert"},
+        "matchup": {"$ref": "#/$defs/matchup"}
+      }
+    },
+    "expert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["consensus_score", "lean", "confidence", "dissent_notes", "takes"],
+      "properties": {
+        "consensus_score": {
+          "anyOf": [
+            {"type": "number", "minimum": -1, "maximum": 1},
+            {"type": "null"}
+          ]
+        },
+        "lean": {
+          "anyOf": [
+            {"$ref": "#/$defs/lean"},
+            {"type": "null"}
+          ]
+        },
+        "confidence": {
+          "anyOf": [
+            {"$ref": "#/$defs/unit_interval"},
+            {"type": "null"}
+          ]
+        },
+        "dissent_notes": {"type": "string", "minLength": 1},
+        "takes": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/take"}
+        }
+      }
+    },
+    "take": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "lean", "cited_line", "confidence", "note", "ref", "retrieved_at"],
+      "properties": {
+        "source": {"type": "string", "minLength": 1},
+        "lean": {"$ref": "#/$defs/lean"},
+        "cited_line": {"type": ["number", "null"]},
+        "confidence": {"$ref": "#/$defs/unit_interval"},
+        "note": {"type": "string", "minLength": 1},
+        "ref": {"type": "string", "minLength": 1},
+        "retrieved_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "matchup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qb_or_offense_rank", "pass_defense_rank", "matchup_score", "rationale"],
+      "properties": {
+        "qb_or_offense_rank": {
+          "anyOf": [
+            {"type": "integer", "minimum": 1},
+            {"type": "null"}
+          ]
+        },
+        "pass_defense_rank": {
+          "anyOf": [
+            {"type": "integer", "minimum": 1},
+            {"type": "null"}
+          ]
+        },
+        "matchup_score": {"type": ["number", "null"]},
+        "rationale": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

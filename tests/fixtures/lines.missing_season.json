@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "week_id": "2026-W14",
+  "pulled_at": "2026-12-04T18:00:00Z",
+  "provider": "the-odds-api",
+  "quotes": [
+    {
+      "player_name": "Alex Sample",
+      "player_id": null,
+      "team": null,
+      "market": "pass_yards",
+      "line": 249.5,
+      "book": "DraftKings",
+      "over_odds_american": -115,
+      "under_odds_american": -105,
+      "event_id": "evt_sample",
+      "pulled_at": "2026-12-04T18:00:00Z"
+    }
+  ]
+}

@@ -279,3 +279,26 @@ Suggested `lines.json` shape:
 4. Optional: feed `slate.json` into the Yardline EV board later
 
 Skip WR/TE/RB and defense-as-offense until QB pass props show closing-line value.
+
+---
+
+## Known spec gaps
+
+The fenced prompts above are unchanged. They are copied verbatim to `docs/prompts/`. The pipeline does not treat the orchestrator prompt as a third model; `python -m passing_props run` is ordinary code.
+
+These holes are not filled inside the prompts. Where the code needs a number or a file the prompts do not name, the choice is labeled here and in `docs/runbook.md`.
+
+1. **Identity fields.** `research.json` already has `week_id`, `season`, and `generated_at`. The `lines.json` sample has `pulled_at` and no `season` or `generated_at`. The `slate.json` sample has no `season`. Schemas in `schemas/v1/` require all three identity fields on every artifact. `lines.json` keeps `pulled_at` as well. A file that matches the lines or slate sample literally fails validation.
+2. **Staleness.** The Arbiter prompt says to stop when an input is "stale beyond policy" and does not define the window. There is no age cutoff unless `PASSING_PROPS_MAX_AGE_HOURS` is set.
+3. **Expert sources.** The allowlist is "3–5" outlets and none are named. No fetch method is specified. Tool A reads an operator corpus (`source`, `ref`, `retrieved_at`, note). It does not browse. A run with `configured` not true fails closed.
+4. **Ranks and the QB list.** The rank provider and the source of the weekly QB list are not named. Research cannot read `lines.json` (the stages run in parallel). The operator supplies `qb_slate` and `rank_tables`. A missing rank is null plus a coverage note. Ranks are not invented.
+5. **`consensus_score` formula.** The prompt gives the range [-1, 1] and the lean labels, not the arithmetic. Tool A uses a confidence-weighted mean: over = +1, under = -1, avoid = 0. Unclear takes and zero-confidence takes do not move the score. Lean is over at or above +0.15, under at or below -0.15, avoid when every weighted take says avoid, otherwise unclear. The 0.15 cutoff is an assumption.
+6. **`matchup_score` scale.** The prompt says higher favors the passer and that unders must be discussed by inverting the reading, not the stored score. It does not define the number. Tool B uses `(pass_defense_rank - qb_or_offense_rank) / 31`, rounded to 4 decimals. The same score is copied onto each passing market for that QB. Rank 1 is treated as best. Pass-defense ranks are keyed by the opponent string on the QB slate; passer ranks are keyed by `player_id`.
+7. **`confidence`.** Examples show `0.0` and do not state a range. Schemas use 0–1.
+8. **`edge_proxy`.** The Arbiter is told to compute a proxy versus implied probability and does not get a formula. The runner checks that the field is a number. It does not recompute it or reject a value.
+9. **Hashes.** `research_hash` and `lines_hash` have no algorithm in the prompt. The runner uses SHA-256 of the raw file bytes and requires those lowercase digests on the slate.
+10. **Arbiter envelope.** The prompt asks for `slate.json`, a markdown summary, and an audio script as three outputs. It does not define one machine-readable blob. The system prompt is not edited. The runner's user message asks for `{"slate", "summary_markdown", "audio_script"}` so the stage can write files without scraping prose. Spoken length (45–90 seconds) is not timed. A script that contains a URL or JSON is rejected. Omitting the script is allowed.
+11. **Joining research to lines.** The join key is not defined, and odds payloads often have a null `player_id`. The runner matches `player_id` when both sides have one, otherwise a case-insensitive `player_name`. Zero or several name matches fail closed.
+12. **NFL week.** The Odds API does not return a week id. The operator passes `--week-id` and `--season`. The fetcher stamps them and does not infer the week. It also does not truncate the event list. `--max-events` below the event count fails the lines stage instead of writing a partial board.
+13. **`passes` items.** The sample is an empty array and does not define the object. The schema uses the same shape as `rejected`: `player_name` and `reason`, with an optional `market`.
+14. **American odds.** The prompt does not define a legal price. The validator accepts integers ≤ -100 or ≥ 100 (or a decimal price > 1). The lines job refuses to convert a decimal price into American odds.

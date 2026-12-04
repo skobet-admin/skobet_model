@@ -1,0 +1,15 @@
+{
+  "takes": [
+    {
+      "source": "REPLACE_WITH_ALLOWLISTED_SOURCE",
+      "player_id": "qb_example",
+      "market": "pass_yards",
+      "lean": "over",
+      "cited_line": null,
+      "confidence": 0.6,
+      "note": "Replace this file with notes retrieved from an allowlisted source.",
+      "ref": "title-or-url",
+      "retrieved_at": "2026-12-04T17:00:00Z"
+    }
+  ]
+}

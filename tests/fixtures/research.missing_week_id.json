@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "season": 2026,
+  "generated_at": "2026-12-04T18:00:00Z",
+  "scope": "nfl_qb_passing_props",
+  "sources_allowlist": ["Source Alpha", "Source Bravo", "Source Charlie"],
+  "rank_tables": {
+    "qb_or_pass_offense": "sample qb ranks",
+    "pass_defense": "sample pass defense ranks"
+  },
+  "quarterbacks": [],
+  "coverage_notes": []
+}

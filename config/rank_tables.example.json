@@ -1,0 +1,16 @@
+{
+  "qb_or_pass_offense": {
+    "name": "operator qb or pass-offense ranks",
+    "as_of": "2026-12-01",
+    "ranks": {
+      "qb_example": 8
+    }
+  },
+  "pass_defense": {
+    "name": "operator pass-defense ranks",
+    "as_of": "2026-12-01",
+    "ranks": {
+      "OPP": 24
+    }
+  }
+}
