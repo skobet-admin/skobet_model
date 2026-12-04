@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "week_id": "2026-W14",
+  "season": 2026,
+  "generated_at": "2026-12-04T18:00:00Z",
+  "scope": "nfl_qb_passing_props",
+  "sources_allowlist": ["Source Alpha", "Source Bravo", "Source Charlie"],
+  "rank_tables": {
+    "qb_or_pass_offense": "sample qb ranks",
+    "pass_defense": "sample pass defense ranks"
+  },
+  "quarterbacks": [
+    {
+      "player_id": "qb_alex_sample",
+      "player_name": "Alex Sample",
+      "team": "SAM",
+      "opponent": "OPP",
+      "markets": [
+        {
+          "market": "pass_yards",
+          "expert": {
+            "consensus_score": 0.5,
+            "lean": "over",
+            "confidence": 0.6,
+            "dissent_notes": "No dissent.",
+            "takes": [
+              {
+                "source": "Source Alpha",
+                "lean": "over",
+                "cited_line": 249.5,
+                "confidence": 0.6,
+                "note": "Sample note copied from a source, not a live line.",
+                "ref": "Source Alpha week 14 note",
+                "retrieved_at": "2026-12-04T17:00:00Z"
+              }
+            ]
+          },
+          "matchup": {
+            "qb_or_offense_rank": 8,
+            "pass_defense_rank": 24,
+            "matchup_score": 0.5161,
+            "rationale": "Alex Sample is rank 8 against a pass defense ranked 24. The stored matchup score favors the over environment."
+          }
+        }
+      ]
+    }
+  ],
+  "coverage_notes": []
+}

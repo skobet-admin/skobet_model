@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "passing-props/lines/v1.0",
+  "title": "Lines artifact",
+  "description": "lines.json from the deterministic odds job. schema_version 1.0. The sample in docs/bot-prompts.md omits season and generated_at; both are required here, and pulled_at is kept.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "week_id",
+    "season",
+    "generated_at",
+    "pulled_at",
+    "provider",
+    "quotes"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "week_id": {"type": "string", "pattern": "^[0-9]{4}-W[0-9]{2}$"},
+    "season": {"type": "integer"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "pulled_at": {"type": "string", "format": "date-time"},
+    "provider": {"type": "string", "minLength": 1},
+    "quotes": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/quote"}
+    }
+  },
+  "$defs": {
+    "market": {"enum": ["pass_yards", "pass_tds", "completions"]},
+    "american": {
+      "anyOf": [
+        {"type": "integer", "maximum": -100},
+        {"type": "integer", "minimum": 100},
+        {"type": "null"}
+      ]
+    },
+    "decimal_odds": {
+      "anyOf": [
+        {"type": "number", "exclusiveMinimum": 1},
+        {"type": "null"}
+      ]
+    },
+    "quote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "player_name",
+        "player_id",
+        "team",
+        "market",
+        "line",
+        "book",
+        "over_odds_american",
+        "under_odds_american",
+        "event_id",
+        "pulled_at"
+      ],
+      "properties": {
+        "player_name": {"type": "string", "minLength": 1},
+        "player_id": {"type": ["string", "null"], "minLength": 1},
+        "team": {"type": ["string", "null"], "minLength": 1},
+        "market": {"$ref": "#/$defs/market"},
+        "line": {"type": "number", "exclusiveMinimum": 0},
+        "book": {"type": "string", "minLength": 1},
+        "over_odds_american": {"$ref": "#/$defs/american"},
+        "under_odds_american": {"$ref": "#/$defs/american"},
+        "over_odds_decimal": {"$ref": "#/$defs/decimal_odds"},
+        "under_odds_decimal": {"$ref": "#/$defs/decimal_odds"},
+        "event_id": {"type": "string", "minLength": 1},
+        "pulled_at": {"type": "string", "format": "date-time"}
+      }
+    }
+  }
+}

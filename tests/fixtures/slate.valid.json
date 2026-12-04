@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "week_id": "2026-W14",
+  "season": 2026,
+  "generated_at": "2026-12-04T19:00:00Z",
+  "inputs": {
+    "research_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "lines_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "candidates": [
+    {
+      "rank": 1,
+      "player_name": "Alex Sample",
+      "team": "SAM",
+      "opponent": "OPP",
+      "market": "pass_yards",
+      "side": "over",
+      "line": 249.5,
+      "book": "DraftKings",
+      "odds_american": -115,
+      "consensus_score": 0.5,
+      "matchup_score": 0.5161,
+      "edge_proxy": 0.02,
+      "confidence": 0.4,
+      "conflicts": [],
+      "rationale": "Experts and the matchup both lean over, and DraftKings has a posted price in lines.json."
+    }
+  ],
+  "passes": [],
+  "rejected": [
+    {
+      "player_name": "Blake Sample",
+      "reason": "No posted passing line in lines.json."
+    }
+  ]
+}
