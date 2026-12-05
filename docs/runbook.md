@@ -6,7 +6,7 @@ Not betting advice.
 
 ## Artifacts
 
-For week `2026-W14`, write everything under `artifacts/2026-W14/`:
+For NFL week `2026-W13`, write everything under `artifacts/2026-W13/`:
 
 | File | Stage | Required identity |
 |------|--------|-------------------|
@@ -23,6 +23,23 @@ Failures land beside the artifact and do not leave a successful file behind:
 - `research.error.json`
 - `lines.error.json`
 - `arbiter.error.json`
+
+## NFL week labels
+
+`week_id` is an NFL week, not an ISO calendar week. `2026-W13` is regular-season Week 13 of the 2026 NFL season: Thursday Dec 3 through Monday Dec 7, 2026. It is not ISO week 49.
+
+The window is Thursday 00:00 through Tuesday 00:00 in `America/New_York` (Thursday, Friday, Saturday, Sunday, and Monday). A Monday night kickoff that is already Tuesday in UTC still belongs to that NFL week. Tuesday and Wednesday are in neither adjacent week.
+
+How the dates are chosen:
+
+1. `config/nfl_calendar.json` stores one date per season: the Thursday of Week 1. For 2026 that is `2026-09-10`.
+2. Weeks 1–21 start every seven days after that Thursday. Week 13 therefore starts on Dec 3, 2026.
+3. Week 22 is the Super Bowl. It starts 14 days after Week 21, skipping the bye week. That bye is not a numbered week.
+4. Labels: W01–W18 regular season, W19 wild card, W20 divisional, W21 conference championships, W22 Super Bowl. W00 and W23 or higher, including ISO numbers such as W49, fail closed.
+
+To update a new season, set `seasons.<year>.week1_thursday` to that season's Week 1 Thursday (it must be a Thursday) before the first lines pull. If the season is missing, or the date is not a Thursday, the lines job stops and does not call the odds API. The same file's `timezone` is the zone used to cut the windows; leave it as `America/New_York`.
+
+The lines job lists events once, then requests odds only for events whose `commence_time` falls inside the requested window. Other weeks on that list are not fetched and are not stamped with this `week_id`. If the window cannot be determined, or a listed event has no `commence_time`, the job fails closed before those odds calls.
 
 ## Setup
 
@@ -59,7 +76,7 @@ Operator files the prompts do not name (copy the examples in `config/` and repla
 Research and lines are independent. Run them together, or run either one alone. Run the Arbiter only after both artifacts exist and validate.
 
 ```bash
-WEEK=2026-W14
+WEEK=2026-W13
 SEASON=2026
 OUT=artifacts/$WEEK
 
@@ -133,8 +150,12 @@ The replay shape is `{"events": [...], "odds": {"<event id>": {...}}}`. Live pul
 |--------------|----------------|------------|
 | `ODDS_API_KEY is not set` | Lines refused to invent prices. | Export the key and re-run `lines`. |
 | `Odds API HTTP ...` | The provider returned an error. The key is redacted. | Fix the key, plan, or network and re-run `lines`. |
+| `not an NFL week` | `week_id` is an ISO week or another number outside W01–W22. | Pass the NFL week, for example `2026-W13`. |
+| `week-1 Thursday` / `not a Thursday` | The season is missing from `config/nfl_calendar.json`, or Week 1 is not a Thursday. | Fix the calendar and re-run `lines`. No odds calls were made. |
+| `No events commence inside` | The odds list has games, and none kick off in this NFL week. | Re-run `lines` with the week those games belong to. They were not stamped with the wrong id. |
+| `no commence_time` | An event could not be placed in a week. | Re-run `lines` after the payload includes kickoff times. Odds for that board were not pulled. |
 | `No QB passing quotes` | The pull succeeded and had no pass yards, pass TDs, or completions. | Confirm the plan includes player props. Re-run `lines`. Optional `--markets player_pass_yds` narrows the request. |
-| `above max_events` | A cap would have dropped games. | Raise or drop `--max-events` and re-run `lines`. |
+| `above max_events` | This week's games would have been cut off. | Raise or drop `--max-events` and re-run `lines`. |
 | `not configured` | The allowlist file is still the example. | Name 3–5 sources and set `configured` true. Re-run `research`. |
 | `does not match the tool results` | The research model added a fact the tools did not return. | Re-run `research`. No `research.json` is kept. |
 | `called 'browse'` or any other tool name | Research may only call `expert_consensus` and `matchup_delta`. | Re-run `research`. |
@@ -151,7 +172,7 @@ The replay shape is `{"events": [...], "odds": {"<event id>": {...}}}`. Live pul
 `docs/bot-prompts.md` has the full list. The ones that affect commands:
 
 - Expert outlets, rank tables, and the QB list are not named. You supply those files. Tool A does not browse.
-- `week_id` is an argument. The odds API does not return an NFL week, so the lines job stamps the week you pass.
+- `week_id` is an NFL week label such as `2026-W13`, not an ISO week. The odds API does not return that label. The lines job keeps events inside the Thursday–Monday window from `config/nfl_calendar.json` and does not stamp the rest of the list.
 - No staleness window is defined. Leave `PASSING_PROPS_MAX_AGE_HOURS` unset to skip the age check, or set it when you want a cutoff.
 - `consensus_score`, `matchup_score`, and `edge_proxy` formulas are assumptions documented in the spec gaps. `edge_proxy` is not recomputed.
 - The Arbiter system prompt is unchanged. The runner asks the model for one JSON object with `slate`, `summary_markdown`, and optional `audio_script`.

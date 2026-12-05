@@ -23,7 +23,11 @@ def _print_error(exc: FailClosedError) -> None:
 
 
 def _week(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--week-id", required=True, help="YYYY-WNN, for example 2026-W14")
+    parser.add_argument(
+        "--week-id",
+        required=True,
+        help="NFL week such as 2026-W13 (regular-season Week 13, not an ISO week)",
+    )
     parser.add_argument("--season", required=True, type=int)
 
 

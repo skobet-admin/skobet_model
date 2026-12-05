@@ -1,0 +1,9 @@
+{
+  "timezone": "America/New_York",
+  "description": "NFL week windows are computed from each season's Week 1 Thursday. Update week1_thursday when the league publishes the next season. These are not ISO calendar weeks.",
+  "seasons": {
+    "2026": {
+      "week1_thursday": "2026-09-10"
+    }
+  }
+}
