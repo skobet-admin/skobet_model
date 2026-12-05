@@ -17,7 +17,7 @@ def test_replay_writes_multi_book_passing_quotes_only(tmp_path, fixtures):
     out = tmp_path / "lines.json"
     replay = read_json(fixtures / "odds_replay.json", stage="lines")
     artifact = fetch_lines(
-        week_id="2026-W14",
+        week_id="2026-W13",
         season=2026,
         out_path=out,
         replay=replay,
@@ -51,7 +51,7 @@ def test_cli_replay(tmp_path, fixtures):
         [
             "lines",
             "--week-id",
-            "2026-W14",
+            "2026-W13",
             "--season",
             "2026",
             "--out",
@@ -103,27 +103,36 @@ def test_partial_event_cap_fails_closed(tmp_path, fixtures):
     replay = read_json(fixtures / "odds_replay.json", stage="lines")
 
     class TwoEvents:
+        def __init__(self):
+            self.odds_calls = []
+
         def list_events(self):
-            return [{"id": "evt_sample"}, {"id": "evt_other"}]
+            return [
+                {"id": "evt_sample", "commence_time": "2026-12-06T18:00:00Z"},
+                {"id": "evt_other", "commence_time": "2026-12-07T18:00:00Z"},
+            ]
 
         def event_odds(self, event_id, markets):
+            self.odds_calls.append(event_id)
             return replay["odds"]["evt_sample"]
 
+    transport = TwoEvents()
     with pytest.raises(FailClosedError, match="partial line board"):
         fetch_lines(
-            week_id="2026-W14",
+            week_id="2026-W13",
             season=2026,
             out_path=tmp_path / "lines.json",
-            transport=TwoEvents(),
+            transport=transport,
             max_events=1,
             now=NOW,
         )
+    assert transport.odds_calls == []
 
 
 def test_decimal_price_is_not_converted(tmp_path):
     class DecimalPrice:
         def list_events(self):
-            return [{"id": "evt_sample"}]
+            return [{"id": "evt_sample", "commence_time": "2026-12-06T18:00:00Z"}]
 
         def event_odds(self, event_id, markets):
             return {
@@ -147,7 +156,7 @@ def test_decimal_price_is_not_converted(tmp_path):
 
     with pytest.raises(FailClosedError, match="Refusing to convert"):
         fetch_lines(
-            week_id="2026-W14",
+            week_id="2026-W13",
             season=2026,
             out_path=tmp_path / "lines.json",
             transport=DecimalPrice(),
@@ -178,6 +187,101 @@ def test_http_error_redacts_the_key():
     blob = str(caught.value) + " ".join(caught.value.details)
     assert secret not in blob
     assert "REDACTED" in blob
+
+
+def test_only_the_requested_nfl_week_is_fetched(tmp_path, fixtures):
+    odds = read_json(fixtures / "odds_replay.json", stage="lines")["odds"]["evt_sample"]
+
+    class TwoWeeks:
+        def __init__(self):
+            self.odds_calls = []
+
+        def list_events(self):
+            return [
+                {"id": "evt_w13", "commence_time": "2026-12-06T18:00:00Z"},
+                {"id": "evt_w14", "commence_time": "2026-12-13T18:00:00Z"},
+            ]
+
+        def event_odds(self, event_id, markets):
+            self.odds_calls.append(event_id)
+            payload = json.loads(json.dumps(odds))
+            payload["id"] = event_id
+            return payload
+
+    transport = TwoWeeks()
+    artifact = fetch_lines(
+        week_id="2026-W13",
+        season=2026,
+        out_path=tmp_path / "lines.json",
+        transport=transport,
+        now=NOW,
+    )
+    assert transport.odds_calls == ["evt_w13"]
+    assert {quote["event_id"] for quote in artifact["quotes"]} == {"evt_w13"}
+    assert artifact["week_id"] == "2026-W13"
+
+
+def test_missing_commence_time_does_not_fetch_odds(tmp_path):
+    class Blank:
+        def __init__(self):
+            self.odds_calls = []
+
+        def list_events(self):
+            return [
+                {"id": "evt_blank"},
+                {"id": "evt_w13", "commence_time": "2026-12-06T18:00:00Z"},
+            ]
+
+        def event_odds(self, event_id, markets):
+            self.odds_calls.append(event_id)
+            raise AssertionError("odds should not be requested")
+
+    transport = Blank()
+    with pytest.raises(FailClosedError, match="no commence_time"):
+        fetch_lines(
+            week_id="2026-W13",
+            season=2026,
+            out_path=tmp_path / "lines.json",
+            transport=transport,
+            now=NOW,
+        )
+    assert transport.odds_calls == []
+
+
+def test_unknown_season_does_not_call_the_api(tmp_path):
+    class Boom:
+        def list_events(self):
+            raise AssertionError("events should not be listed")
+
+        def event_odds(self, event_id, markets):
+            raise AssertionError("odds should not be requested")
+
+    with pytest.raises(FailClosedError, match="week-1 Thursday"):
+        fetch_lines(
+            week_id="2031-W01",
+            season=2031,
+            out_path=tmp_path / "lines.json",
+            transport=Boom(),
+            now=NOW,
+        )
+
+
+def test_iso_week_number_is_rejected_before_the_api(tmp_path):
+    class Boom:
+        def list_events(self):
+            raise AssertionError("events should not be listed")
+
+        def event_odds(self, event_id, markets):
+            raise AssertionError("odds should not be requested")
+
+    with pytest.raises(FailClosedError, match="not an NFL week"):
+        fetch_lines(
+            week_id="2026-W49",
+            season=2026,
+            out_path=tmp_path / "lines.json",
+            transport=Boom(),
+            now=NOW,
+        )
 
 
 def test_coerce_american_rejects_the_gap_between_prices():

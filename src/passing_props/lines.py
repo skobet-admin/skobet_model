@@ -18,6 +18,7 @@ from typing import Any, Protocol
 
 from passing_props.errors import FailClosedError
 from passing_props.files import clear_file, isoformat_z, read_json, redact, write_json
+from passing_props.nfl_week import events_in_window, resolve_week_window
 from passing_props.validate import parse_timestamp, require_identity, validate_artifact, write_stage_error
 
 SPORT_KEY = "americanfootball_nfl"
@@ -260,15 +261,18 @@ def fetch_lines(
     transport: OddsTransport | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Pull multi-book QB passing props and write lines.json.
+    """Pull multi-book QB passing props for one NFL week and write lines.json.
 
-    `week_id` is operator-supplied. The Odds API does not return an NFL week.
+    Odds calls are limited to events whose commence_time falls inside that
+    week's Thursday-through-Monday window. The week is not inferred from the
+    API, and events outside the window are not stamped with this week_id.
     """
     require_identity(week_id, season, stage="lines")
     error_path = out_path.with_name("lines.error.json")
     clear_file(out_path)
     clear_file(error_path)
     try:
+        window = resolve_week_window(week_id, season)
         moment = now or datetime.now(timezone.utc)
         generated_at = isoformat_z(moment)
         market_keys = list(markets or DEFAULT_MARKET_KEYS)
@@ -305,17 +309,23 @@ def fetch_lines(
                 "Odds API returned no NFL events. Refusing to write lines.json.",
                 stage="lines",
             )
-        if max_events is not None and len(events) > max_events:
+        in_week = events_in_window(events, window)
+        if not in_week:
             raise FailClosedError(
-                f"Odds API returned {len(events)} events, above max_events {max_events}. "
+                f"No events commence inside {week_id} ({window.label}). "
+                f"{len(events)} listed event(s) are outside that window. "
+                "Refusing to stamp them with this week_id.",
+                stage="lines",
+            )
+        if max_events is not None and len(in_week) > max_events:
+            raise FailClosedError(
+                f"{week_id} has {len(in_week)} events, above max_events {max_events}. "
                 "Refusing a partial line board.",
                 stage="lines",
             )
         quotes: list[dict[str, Any]] = []
-        for event in events:
-            event_id = event.get("id")
-            if not isinstance(event_id, str) or not event_id:
-                raise FailClosedError("Odds API event is missing an id", stage="lines")
+        for event in in_week:
+            event_id = event["id"]
             payload = client.event_odds(event_id, market_keys)
             quotes.extend(parse_event_quotes(payload, event_id=event_id, generated_at=generated_at))
         if not quotes:

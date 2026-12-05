@@ -19,7 +19,10 @@ from passing_props.errors import FailClosedError
 from passing_props.files import isoformat_z, read_json, repo_root, write_json
 
 SCHEMA_VERSION = "1.0"
-WEEK_RE = re.compile(r"^[0-9]{4}-W[0-9]{2}$")
+# NFL week numbers only: regular season W01-W18, postseason W19-W22.
+# This is not an ISO calendar week (2026-W49 is rejected).
+NFL_WEEK_PATTERN = r"^[0-9]{4}-W(0[1-9]|1[0-9]|2[0-2])$"
+_NFL_WEEK_RE = re.compile(r"^(\d{4})-W(\d{2})$")
 KINDS = ("research", "lines", "slate", "error")
 TIMESTAMP_KEYS = {"generated_at", "pulled_at", "retrieved_at"}
 # Clock skew allowed when rejecting timestamps from the future.
@@ -48,15 +51,30 @@ def load_schema(kind: str) -> dict[str, Any]:
     return schema
 
 
-def require_identity(week_id: str, season: int, *, stage: str = "validate") -> None:
-    if not isinstance(week_id, str) or WEEK_RE.fullmatch(week_id) is None:
+def nfl_week_number(week_id: str, *, stage: str = "validate") -> tuple[int, int]:
+    """Return (season year, week number) for an NFL label such as 2026-W13."""
+    match = _NFL_WEEK_RE.fullmatch(week_id) if isinstance(week_id, str) else None
+    if match is None:
         raise FailClosedError(
-            f"week_id must look like YYYY-WNN, got {week_id!r}",
+            f"week_id must be an NFL week like 2026-W13, got {week_id!r}.",
             stage=stage,
         )
+    year = int(match.group(1))
+    week = int(match.group(2))
+    if not 1 <= week <= 22:
+        raise FailClosedError(
+            f"{week_id} is not an NFL week. Regular season is W01-W18; "
+            "postseason is W19 wild card, W20 divisional, W21 conference championships, "
+            "W22 Super Bowl. ISO calendar weeks such as W49 are rejected.",
+            stage=stage,
+        )
+    return year, week
+
+
+def require_identity(week_id: str, season: int, *, stage: str = "validate") -> None:
+    year, _week = nfl_week_number(week_id, stage=stage)
     if isinstance(season, bool) or not isinstance(season, int):
         raise FailClosedError(f"season must be an integer, got {season!r}", stage=stage)
-    year = int(week_id[:4])
     if year != season:
         raise FailClosedError(
             f"season {season} does not match week_id {week_id}",
@@ -122,6 +140,9 @@ def validate_artifact(
     now: datetime | None = None,
 ) -> None:
     """Validate one artifact. Raises FailClosedError and does not repair it."""
+    week_id = data.get("week_id")
+    if isinstance(week_id, str):
+        nfl_week_number(week_id, stage="validate")
     schema = load_schema(kind)
     validator = Draft202012Validator(schema, format_checker=_FORMAT_CHECKER)
     errors = sorted(validator.iter_errors(data), key=lambda err: list(err.absolute_path))
